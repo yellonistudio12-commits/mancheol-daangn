@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>당근 글 옮기기</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1f2937;--sub:#6b7280;--line:#e5e7eb;--brand:#ff6f0f;--ok:#15803d;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#111827;--card:#1f2937;--text:#f3f4f6;--sub:#9ca3af;--line:#374151}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:18px;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.lab{font-size:13px;color:var(--sub);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.val{white-space:pre-wrap;word-break:break-word;margin:4px 0 0}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.sm{padding:6px 12px;font-size:14px}
+.big{width:100%;padding:14px;font-size:17px;font-weight:700;margin:6px 0}
+.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.step{font-size:14px;color:var(--sub);margin:4px 0 0}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#msg.on{opacity:.92}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.err{color:var(--bad)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>당근 글 옮기기</h1>
+<div id="bad" class="card err" hidden>글을 읽지 못했습니다. 컴퓨터 화면의 QR을 다시 찍어 주세요.</div>
+<div id="ok" hidden>
+  <div class="card"><div class="lab">제목 <button class="sm" data-copy="t">제목 복사</button></div><div class="val" id="t"></div></div>
+  <div class="card" id="pBox"><div class="lab">가격 <button class="sm" data-copy="p">가격 복사</button></div><div class="val" id="p"></div></div>
+  <div class="card"><div class="lab">본문 <button class="sm" data-copy="b">본문 복사</button></div><div class="val" id="b"></div></div>
+
+  <div class="card" id="share" hidden>
+    <b>사진 골라 당근으로 보내기</b>
+    <p class="step">① 사진 고르기 → ② [당근으로 공유] → 공유 목록에서 <b>당근</b> 선택. 본문은 미리 복사돼 있어 당근 본문 칸에 길게 눌러 붙여 넣으면 됩니다.</p>
+    <input type="file" id="pick" accept="image/*" multiple hidden>
+    <button class="big" id="pickBtn">① 사진 고르기</button>
+    <div class="thumbs" id="thumbs"></div>
+    <button class="big pri" id="shareBtn" disabled>② 당근으로 공유</button>
+  </div>
+
+  <div class="card">
+    <b id="openTitle">당근 앱에서 직접 쓰기</b>
+    <p class="step">[본문 복사] → 당근 앱 → 내 물건 팔기 → 제목·가격 입력, 본문 칸 길게 눌러 붙여넣기 → 사진 추가.</p>
+    <a class="btn big" id="openApp" hidden>당근 앱 열기</a>
+  </div>
+</div>
+</main>
+<div id="msg" role="status"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const say=t=>{const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),2200);};
+const won=p=>p?Number(p).toLocaleString('ko-KR')+'원':'';
+// 주소 # 뒤: "1"+base64url(deflate-raw(JSON)) 또는 "0"+base64url(UTF-8 JSON). # 뒤는 서버로 안 감.
+function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+async function decode(h){
+  const k=h.charAt(0),bytes=b64u(h.slice(1));let txt;
+  if(k==='1'){const ds=new DecompressionStream('deflate-raw');const out=new Blob([bytes]).stream().pipeThrough(ds);txt=await new Response(out).text();}
+  else if(k==='0')txt=new TextDecoder().decode(bytes);
+  else throw Error('kind');
+  const o=JSON.parse(txt);if(!o||typeof o!=='object')throw Error('shape');
+  return {t:String(o.t||'').slice(0,40),p:String(o.p||'').replace(/\D/g,'').slice(0,10),b:String(o.b||'').slice(0,2000)};
+}
+async function copy(text,what){
+  let done=false;
+  try{await navigator.clipboard.writeText(text);done=true;}catch(e){}
+  if(!done){const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='-1000px';document.body.append(ta);ta.select();try{done=document.execCommand('copy');}catch(e){}ta.remove();}
+  say(done?what+' 복사했습니다':'복사하지 못했습니다 — 글을 길게 눌러 복사해 주세요');return done;
+}
+const ua=navigator.userAgent||'',android=/Android/i.test(ua);
+let D=null,files=[];
+async function start(){
+  const h=(location.hash||'').slice(1);
+  try{if(!h)throw Error('empty');D=await decode(h);}catch(e){$('bad').hidden=false;return;}
+  $('t').textContent=D.t;$('p').textContent=won(D.p);$('pBox').hidden=!D.p;$('b').textContent=D.b;$('ok').hidden=false;
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const k=b.dataset.copy;copy(k==='p'?D.p:D[k],{t:'제목을',p:'가격을',b:'본문을'}[k]);});
+  // C안: 안드로이드 + 파일 공유 되는 브라우저만. 안 되면 이 칸은 숨기고(B안) 복사 버튼·앱 열기만.
+  let canFiles=false;try{canFiles=!!(navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array([137,80,78,71])],'t.png',{type:'image/png'})]}));}catch(e){}
+  if(android&&canFiles){
+    $('share').hidden=false;
+    $('pickBtn').onclick=async()=>{await copy(D.b,'본문을');$('pick').click();};
+    $('pick').onchange=e=>{files=[...e.target.files].slice(0,10);$('thumbs').innerHTML='';files.forEach(f=>{const i=new Image();i.src=URL.createObjectURL(f);$('thumbs').append(i);});$('shareBtn').disabled=!files.length;if(files.length)say('사진 '+files.length+'장 — [당근으로 공유]를 눌러 주세요');};
+    $('shareBtn').onclick=async()=>{
+      if(!files.length)return;
+      try{if(!navigator.canShare({files}))throw Error('no');await navigator.share({files,title:D.t,text:D.b});}
+      catch(e){if(e&&e.name==='AbortError')return;say('공유가 안 됩니다 — 아래 [당근 앱 열기]로 올려 주세요');$('share').hidden=true;}
+    };
+  }
+  if(android){const a=$('openApp');a.href='intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.towneers.www;end';a.hidden=false;
+    a.onclick=()=>{copy(D.b,'본문을');};}
+}
+addEventListener('hashchange',()=>location.reload());   // 같은 페이지에서 QR을 새로 찍어도 새 글로
+start();
+})();
+</script>
+</body>
+</html>
