@@ -47,9 +47,9 @@ button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);col
 
   <div class="card">
     <b id="openTitle">당근 앱에서 바로 쓰기</b>
-    <a class="btn big pri" id="openApp" href="https://www.daangn.com/kr/buy-sell/" rel="noreferrer">당근 중고거래 열기 (본문 자동 복사)</a>
-    <p class="step">당근 앱이 <b>중고거래</b> 화면으로 열리면 → 오른쪽 아래 <b>[+ 글쓰기]</b> → <b>[내 물건 팔기]</b> → 제목·가격 입력, 본문 칸을 길게 눌러 <b>붙여넣기</b> → 사진 추가.</p>
-    <p class="step" style="font-size:12px">당근은 글쓰기 화면을 바로 여는 주소를 공개하지 않아, 열 수 있는 가장 가까운 곳(중고거래 화면)까지 엽니다. 앱이 안 열리고 웹이 뜨면 당근 앱을 직접 열어 주세요.</p>
+    <a class="btn big pri" id="openApp" href="https://www.daangn.com/kr/app-open/?scheme=karrot%3A%2F%2Fopen&amp;fallback=https%3A%2F%2Fdaangn.onelink.me%2FoWdR%3Faf_dp%3Dkarrot%253A%252F%252Fopen%26deep_link_value%3Dkarrot%253A%252F%252Fopen%26af_force_deeplink%3Dtrue" rel="noreferrer">당근 앱 열기 (본문 자동 복사)</a>
+    <p class="step">당근 앱이 열리면 <b>중고거래</b> 화면에서 → 오른쪽 아래 <b>[+ 글쓰기]</b> → <b>[내 물건 팔기]</b> → 제목·가격 입력, 본문 칸을 길게 눌러 <b>붙여넣기</b> → 사진 추가.</p>
+    <p class="step" style="font-size:12px">당근 공식 앱 열기 링크입니다. 앱이 없으면 앱 설치(스토어) 화면으로 갑니다. 글쓰기 화면을 바로 여는 주소는 당근이 공개하지 않습니다.</p>
   </div>
 </div>
 </main>
@@ -95,11 +95,8 @@ async function start(){
       catch(e){if(e&&e.name==='AbortError')return;say('공유가 안 됩니다 — 아래 [당근 앱 열기]로 올려 주세요');$('share').hidden=true;}
     };
   }
-  // 당근 공식 앱 링크(daangn.com/.well-known: 안드로이드 = daangn.com 전체, 아이폰 = /kr/buy-sell/) → 앱의 중고거래 화면.
-  // 안드로이드는 intent로 당근 앱(com.towneers.www)을 지정, 앱이 없으면 같은 주소(웹)로.
-  const a=$('openApp'),BS='https://www.daangn.com/kr/buy-sell/';
-  // 안드로이드: 당근 앱 실행 인텐트(첫 화면 = 중고거래 홈, 앱 없으면 Play 스토어) — 앱 열기가 가장 확실한 길(함께 만든 page_b5와 같음). 아이폰: 공식 앱 링크(없으면 웹).
-  a.href=android?'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.towneers.www;end':BS;
+  // 당근 공식 app-open 링크(안드로이드·아이폰 같음): 앱 있으면 karrot://open(앱 첫 화면), 없으면 onelink → 스토어. 세션·추적 값 없는 최소 형태.
+  const a=$('openApp');
   a.onclick=async e=>{e.preventDefault();const h=a.href;await copy(D.b,'본문을');location.href=h;};
 }
 addEventListener('hashchange',()=>location.reload());   // 같은 페이지에서 QR을 새로 찍어도 새 글로
