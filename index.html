@@ -46,9 +46,10 @@ button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);col
   </div>
 
   <div class="card">
-    <b id="openTitle">당근 앱에서 직접 쓰기</b>
-    <p class="step">[본문 복사] → 당근 앱 → 내 물건 팔기 → 제목·가격 입력, 본문 칸 길게 눌러 붙여넣기 → 사진 추가.</p>
-    <a class="btn big" id="openApp" hidden>당근 앱 열기</a>
+    <b id="openTitle">당근 앱에서 바로 쓰기</b>
+    <a class="btn big pri" id="openApp" href="https://www.daangn.com/kr/buy-sell/" rel="noreferrer">당근 중고거래 열기 (본문 자동 복사)</a>
+    <p class="step">당근 앱이 <b>중고거래</b> 화면으로 열리면 → 오른쪽 아래 <b>[+ 글쓰기]</b> → <b>[내 물건 팔기]</b> → 제목·가격 입력, 본문 칸을 길게 눌러 <b>붙여넣기</b> → 사진 추가.</p>
+    <p class="step" style="font-size:12px">당근은 글쓰기 화면을 바로 여는 주소를 공개하지 않아, 열 수 있는 가장 가까운 곳(중고거래 화면)까지 엽니다. 앱이 안 열리고 웹이 뜨면 당근 앱을 직접 열어 주세요.</p>
   </div>
 </div>
 </main>
@@ -94,8 +95,12 @@ async function start(){
       catch(e){if(e&&e.name==='AbortError')return;say('공유가 안 됩니다 — 아래 [당근 앱 열기]로 올려 주세요');$('share').hidden=true;}
     };
   }
-  if(android){const a=$('openApp');a.href='intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.towneers.www;end';a.hidden=false;
-    a.onclick=()=>{copy(D.b,'본문을');};}
+  // 당근 공식 앱 링크(daangn.com/.well-known: 안드로이드 = daangn.com 전체, 아이폰 = /kr/buy-sell/) → 앱의 중고거래 화면.
+  // 안드로이드는 intent로 당근 앱(com.towneers.www)을 지정, 앱이 없으면 같은 주소(웹)로.
+  const a=$('openApp'),BS='https://www.daangn.com/kr/buy-sell/';
+  // 안드로이드: 당근 앱 실행 인텐트(첫 화면 = 중고거래 홈, 앱 없으면 Play 스토어) — 앱 열기가 가장 확실한 길(함께 만든 page_b5와 같음). 아이폰: 공식 앱 링크(없으면 웹).
+  a.href=android?'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.towneers.www;end':BS;
+  a.onclick=async e=>{e.preventDefault();const h=a.href;await copy(D.b,'본문을');location.href=h;};
 }
 addEventListener('hashchange',()=>location.reload());   // 같은 페이지에서 QR을 새로 찍어도 새 글로
 start();
